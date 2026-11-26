@@ -23,6 +23,66 @@ import pathlib
 _PROJECT_ROOT = pathlib.Path(__file__).parent.parent
 _LOCUST_FILE  = str(_PROJECT_ROOT / "benchmarks" / "locustfile.py")
 
+import subprocess
+import sys
+import tempfile
+
+# Importing locust executes gevent.monkey.patch_all(), which replaces
+# threading.Lock with gevent.thread.LockType for the whole process. Doing that
+# inside pytest makes the thread-based tests (chaos, failover, SIEM) deadlock,
+# and importing it mid-run can stall on Python's per-module import lock. So the
+# locustfile is loaded in a child interpreter and only the facts come back.
+_LOCUST_PROBE = r"""
+import importlib.util, inspect, json, sys
+
+spec = importlib.util.spec_from_file_location("locustfile", __LOCUST_FILE__)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+facts = {
+    "users": {n: hasattr(mod, n) for n in
+              ("MixedUser", "AuditUser", "SystemUser", "SlowUser")},
+    "decision": mod._decision_payload(),
+    "proof": mod._proof_payload(),
+    "weights": {"system": mod.SystemUser.weight, "slow": mod.SlowUser.weight},
+    "task_methods": len([n for n, _ in inspect.getmembers(
+        mod.MixedUser, predicate=inspect.isfunction)]),
+    "has_timeline": hasattr(mod, "_p95_timeline"),
+    "has_interval": hasattr(mod, "_INTERVAL_S"),
+    "timeline_is_list": isinstance(getattr(mod, "_p95_timeline", None), list),
+}
+
+with open(sys.argv[1], "w") as fh:
+    json.dump(facts, fh)
+"""
+
+
+def _probe_locustfile():
+    """Return facts about benchmarks/locustfile.py, gathered in a child process."""
+    script = _LOCUST_PROBE.replace("__LOCUST_FILE__", repr(_LOCUST_FILE))
+    fd, out_path = tempfile.mkstemp(suffix=".json")
+    os.close(fd)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-c", script, out_path],
+            capture_output=True, text=True, timeout=180,
+        )
+        if proc.returncode != 0:
+            if "No module named 'locust'" in proc.stderr:
+                pytest.skip("locust not installed — pip install -r requirements-dev.txt")
+            raise AssertionError(
+                "locustfile probe failed:\n" + (proc.stderr or proc.stdout)
+            )
+        with open(out_path) as fh:
+            return json.load(fh)
+    finally:
+        os.unlink(out_path)
+
+
+@pytest.fixture(scope="module")
+def locust_facts():
+    return _probe_locustfile()
+
 from provable_ai.drift_detector import (
     DriftDetector,
     DriftResult,
@@ -328,65 +388,30 @@ class TestTakeSnapshot:
 # PART 6 — LOCUST FILE SMOKE TEST
 # ═══════════════════════════════════════════════════════════════════════════════
 
+@pytest.mark.locust
 class TestLocustFile:
 
-    def test_locustfile_importable(self):
+    def test_locustfile_importable(self, locust_facts):
         """Locust file must import without errors."""
-        pytest.importorskip("locust", reason="locust not installed — pip install locust")
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "locustfile", _LOCUST_FILE
-        )
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        assert hasattr(mod, "MixedUser")
-        assert hasattr(mod, "AuditUser")
-        assert hasattr(mod, "SystemUser")
-        assert hasattr(mod, "SlowUser")
+        missing = [n for n, present in locust_facts["users"].items() if not present]
+        assert not missing, f"missing user classes: {missing}"
 
-    def test_payload_factories(self):
-        pytest.importorskip("locust", reason="locust not installed")
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "locustfile", _LOCUST_FILE
-        )
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+    def test_payload_factories(self, locust_facts):
+        decision = locust_facts["decision"]
+        assert "instance_id" in decision
+        assert "model_version" in decision
+        assert decision["determinism_mode"] == "strict_deterministic"
 
-        payload = mod._decision_payload()
-        assert "instance_id" in payload
-        assert "model_version" in payload
-        assert payload["determinism_mode"] == "strict_deterministic"
-
-        proof = mod._proof_payload()
+        proof = locust_facts["proof"]
         assert "proof_id" in proof
         assert "ledger" in proof
 
-    def test_user_weights_defined(self):
-        pytest.importorskip("locust", reason="locust not installed")
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "locustfile", _LOCUST_FILE
-        )
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        assert mod.SystemUser.weight > mod.SlowUser.weight
+    def test_user_weights_defined(self, locust_facts):
+        assert locust_facts["weights"]["system"] > locust_facts["weights"]["slow"]
 
-    def test_mixed_user_has_all_task_types(self):
-        pytest.importorskip("locust", reason="locust not installed")
-        import importlib.util
-        import inspect
-        spec = importlib.util.spec_from_file_location(
-            "locustfile", _LOCUST_FILE
-        )
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-
+    def test_mixed_user_has_all_task_types(self, locust_facts):
         # MixedUser should have task methods
-        task_methods = [
-            name for name, _ in inspect.getmembers(mod.MixedUser, predicate=inspect.isfunction)
-        ]
-        assert len(task_methods) >= 4
+        assert locust_facts["task_methods"] >= 4
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -592,21 +617,15 @@ class TestSnapshotExternalAnchor:
 # PART 9 -- LOCUST STABILITY MONITORING
 # ===========================================================================
 
+@pytest.mark.locust
 class TestLocustStabilityMonitoring:
 
-    def test_stability_analysis_imported(self):
+    def test_stability_analysis_imported(self, locust_facts):
         """Locust file must expose stability tracking data."""
-        pytest.importorskip("locust", reason="locust not installed")
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "locustfile", _LOCUST_FILE
-        )
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
         # Must have stability tracking globals
-        assert hasattr(mod, "_p95_timeline")
-        assert hasattr(mod, "_INTERVAL_S")
-        assert isinstance(mod._p95_timeline, list)
+        assert locust_facts["has_timeline"]
+        assert locust_facts["has_interval"]
+        assert locust_facts["timeline_is_list"]
 
     def test_stability_thresholds_documented(self):
         """Module docstring must document latency thresholds."""
