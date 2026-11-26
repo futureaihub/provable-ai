@@ -65,6 +65,10 @@ export interface FailureReason {
 
 const GENESIS_HASH = "0".repeat(64);
 
+// Type of an exported package. Individual proofs inside proof.ledger[] keep
+// their own per-proof type ("zorynex-proof-v1", PROOF_VERSION in schema.py).
+const PACKAGE_TYPE = "provable-ai-proof-package";
+
 const REQUIRED_TOP_FIELDS = [
   "type", "instance_id", "decision", "decision_context",
   "governance", "determinism", "ledger", "signature",
@@ -403,6 +407,47 @@ export async function verifyProof(
     },
     failure_reason: null,
   };
+}
+
+// ── verifyPackage ─────────────────────────────────────────────────────────────
+
+/**
+ * Verify an exported proof package.
+ *
+ * A package wraps one or more proofs:
+ *   { type: "provable-ai-proof-package", proof: { ledger: [proof, ...] } }
+ * Each entry in proof.ledger[] is a full proof with the per-proof type
+ * "zorynex-proof-v1". This unwraps the package and delegates to verifyChain(),
+ * so every hash, signature and chain check is unchanged.
+ *
+ * @param packageInput Parsed package.json object (GET /proof/export/{id})
+ */
+export async function verifyPackage(
+  packageInput: unknown
+): Promise<VerificationResult> {
+  const verifiedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+
+  if (!packageInput || typeof packageInput !== "object" || Array.isArray(packageInput)) {
+    return fail("SchemaValidationError", "Package must be a JSON object", 0, verifiedAt);
+  }
+
+  const pkg = packageInput as Record<string, unknown>;
+  if (pkg["type"] !== PACKAGE_TYPE) {
+    return fail("SchemaValidationError",
+      `type must be "${PACKAGE_TYPE}", got "${String(pkg["type"])}"`, 0, verifiedAt);
+  }
+
+  const proof = pkg["proof"];
+  if (!proof || typeof proof !== "object" || Array.isArray(proof)) {
+    return fail("SchemaValidationError", "Package is missing a proof object", 0, verifiedAt);
+  }
+
+  const ledger = (proof as Record<string, unknown>)["ledger"];
+  if (!Array.isArray(ledger) || ledger.length === 0) {
+    return fail("SchemaValidationError", "proof.ledger must be a non-empty array", 0, verifiedAt);
+  }
+
+  return verifyChain(ledger);
 }
 
 // ── verifyChain ───────────────────────────────────────────────────────────────

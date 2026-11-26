@@ -637,7 +637,13 @@ async function go(file) {
     // Use window.verifyProofExternal / window.verifyChainExternal if available
     // (connected to compiled dist/verifier.js via module bridge below)
     // Falls back to inline implementation if module not loaded
-    if (Array.isArray(parsed)) {
+    if (parsed && !Array.isArray(parsed) && parsed.type === "provable-ai-proof-package") {
+      // Exported package: { type, proof: { ledger: [...] } }
+      r = typeof window.verifyPackageExternal === "function"
+        ? await window.verifyPackageExternal(parsed)
+        : errResult("E011","VERIFIER NOT LOADED",
+            "Package verification needs dist/verifier.bundle.js — run: cd web && npm install && npm run build");
+    } else if (Array.isArray(parsed)) {
       r = typeof window.verifyChainExternal === "function"
         ? await window.verifyChainExternal(parsed)
         : await verifyChain(parsed, t => $vstep.textContent = t);
@@ -796,9 +802,10 @@ function esc(s) {
      Run: npx serve . (not file://) for module imports to work. -->
 <script type="module">
 // verifier.bundle.js has @noble/ed25519 fully inlined — no external imports needed
-import { verifyProof, verifyChain } from "./dist/verifier.bundle.js";
+import { verifyProof, verifyChain, verifyPackage } from "./dist/verifier.bundle.js";
 window.verifyProofExternal = verifyProof;
 window.verifyChainExternal = verifyChain;
+window.verifyPackageExternal = verifyPackage;
 </script>
 
 </body>
