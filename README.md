@@ -260,7 +260,7 @@ sdk/             Python SDK · TypeScript SDK · Postman collection
 verify/          Standalone verifier scripts — zero Zorynex dependency
 web/             Browser proof verifier (verifier.html)
 docs/            dev.md · auditor.md · cro.md · integration.md · demo_steps.md
-tests/           706 tests across 18 files — all passing
+tests/           706 tests across 18 files
 examples/        Loan decisioning end-to-end example
 migrations/      Alembic PostgreSQL migrations
 ```
@@ -270,10 +270,15 @@ migrations/      Alembic PostgreSQL migrations
 ## Tests
 
 ```bash
-pytest tests/ -q              # 699 tests, all passing (locust deselected by default)
-pytest tests/ -q -m locust    # 7 locust benchmark smoke tests
+pytest tests/ -q              # 698 passed, 1 skipped, 7 deselected
+pytest tests/ -q -m locust    # 7 passed — benchmark smoke tests
 pytest tests/test_chaos.py    # chaos scenarios: DB down, KMS down, disk full
 ```
+
+9 tests in `tests/test_phase2.py` need a live PostgreSQL matching
+`ZORYNEX_DATABASE_URL` (see `tests/conftest.py`). Without one they are skipped,
+not failed — the run then reports `689 passed, 10 skipped`. The remaining skip
+is a KMS test that needs `boto3`.
 
 ---
 

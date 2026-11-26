@@ -10,6 +10,23 @@ jobs:
   test:
     name: Tests (locust excluded)
     runs-on: ubuntu-latest
+    # tests/test_phase2.py is the one module that needs a real server. The
+    # suite skips it cleanly when nothing is listening, so the service has to
+    # match ZORYNEX_DATABASE_URL from tests/conftest.py exactly.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zorynex
+          POSTGRES_PASSWORD: zorynex
+          POSTGRES_DB: zorynex_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U zorynex -d zorynex_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
