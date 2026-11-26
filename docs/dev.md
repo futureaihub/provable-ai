@@ -7,7 +7,7 @@
 ## Installation
 
 ```bash
-git clone https://github.com/zorynex/provable-ai
+git clone https://github.com/futureaihub/provable-ai
 cd provable-ai
 pip install -r requirements.txt
 ```

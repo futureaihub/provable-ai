@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/license-Zorynex%20Source--Available-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://python.org)
-[![Tests](https://img.shields.io/badge/tests-576%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-706%20passing-brightgreen)](tests/)
 [![Status](https://img.shields.io/badge/status-pilot--ready-blue)]()
 
 Every AI decision becomes a cryptographic proof artifact — tamper-evident, hash-chained, independently verifiable with zero server access.
@@ -14,7 +14,7 @@ Every AI decision becomes a cryptographic proof artifact — tamper-evident, has
 ## Get started in 3 commands
 
 ```bash
-git clone https://github.com/zorynex/provable-ai
+git clone https://github.com/futureaihub/provable-ai
 cd provable-ai
 pip install -r requirements.txt
 
@@ -255,12 +255,12 @@ python verify/verify_package.py proof.json # standalone verifier (zero deps)
 
 ```
 provable_ai/     core library — engine, storage, signer, verifier, audit
-server/          FastAPI application — 34 endpoints across 8 tag groups
+server/          FastAPI application — 34 documented endpoints across 7 tag groups
 sdk/             Python SDK · TypeScript SDK · Postman collection
 verify/          Standalone verifier scripts — zero Zorynex dependency
 web/             Browser proof verifier (verifier.html)
 docs/            dev.md · auditor.md · cro.md · integration.md · demo_steps.md
-tests/           576 tests across 13 files — all passing
+tests/           706 tests across 18 files — all passing
 examples/        Loan decisioning end-to-end example
 migrations/      Alembic PostgreSQL migrations
 ```
@@ -270,7 +270,8 @@ migrations/      Alembic PostgreSQL migrations
 ## Tests
 
 ```bash
-pytest tests/ -q              # 576 tests, all passing
+pytest tests/ -q              # 699 tests, all passing (locust deselected by default)
+pytest tests/ -q -m locust    # 7 locust benchmark smoke tests
 pytest tests/test_chaos.py    # chaos scenarios: DB down, KMS down, disk full
 ```
 
