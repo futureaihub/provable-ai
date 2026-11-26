@@ -6,7 +6,14 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from nacl.signing import VerifyKey
+try:
+    from nacl.signing import VerifyKey
+except ImportError as _exc:  # pragma: no cover - covered by a subprocess test
+    # Fail loudly at import: a missing dependency must never surface later as
+    # "signature invalid" (which reads as tampering).
+    raise ImportError(
+        "PyNaCl is required to verify signatures: pip install pynacl"
+    ) from _exc
 
 from .canonical import canonical_hash, build_hash_payload, genesis_hash, is_valid_hash
 from .exceptions import (

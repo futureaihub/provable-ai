@@ -12,6 +12,7 @@ Security-grade tests covering:
 Run: pytest tests/test_verifier.py -v
 """
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -504,3 +505,43 @@ class TestSystemRoot:
         root = compute_system_root(["a" * 64, "b" * 64])
         assert len(root) == 64
         int(root, 16)
+
+
+# ── Missing dependency ────────────────────────────────────────────────────────
+
+class TestMissingPyNaCl:
+    """A missing PyNaCl is a dependency error — never a signature/tamper failure."""
+
+    ROOT = Path(__file__).parent.parent
+    MESSAGE = "PyNaCl is required to verify signatures: pip install pynacl"
+
+    def _run_without_nacl(self, code: str):
+        return subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=str(self.ROOT), capture_output=True, text=True, timeout=120,
+        )
+
+    def test_library_import_fails_loudly(self):
+        proc = self._run_without_nacl(
+            "import sys;"
+            "sys.modules['nacl'] = None; sys.modules['nacl.signing'] = None;"
+            "import provable_ai.verifier"
+        )
+        assert proc.returncode != 0
+        assert self.MESSAGE in proc.stderr
+        assert "signature does not match" not in proc.stderr.lower()
+
+    def test_cli_exits_2_not_tamper_code(self):
+        sample = self.ROOT / "docs" / "sample_proof.json"
+        script = self.ROOT / "verify" / "verify_package.py"
+        code = (
+            "import runpy, sys;"
+            "sys.modules['nacl'] = None; sys.modules['nacl.signing'] = None;"
+            f"sys.argv = ['verify_package.py', {str(sample)!r}];"
+            f"runpy.run_path({str(script)!r}, run_name='__main__')"
+        )
+        proc = self._run_without_nacl(code)
+        assert proc.returncode == 2, f"expected dependency exit 2, got {proc.returncode}"
+        assert self.MESSAGE in proc.stderr
+        assert "TAMPER" not in proc.stdout.upper()
+        assert "verification failed" not in proc.stdout.lower()

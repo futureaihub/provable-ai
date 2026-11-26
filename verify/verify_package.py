@@ -24,7 +24,8 @@ Output (default):
 Exit codes:
     0 — all checks pass
     1 — one or more checks failed
-    2 — file not found or invalid JSON
+    2 — file not found, invalid JSON, or a required dependency is missing
+        (cannot verify ≠ tampered: a missing PyNaCl is never reported as a failure)
 
 What this verifies:
     1. Package structure — required fields present, type is correct
@@ -92,9 +93,22 @@ def _compute_package_hash(ledger_entries: list[dict]) -> str:
 
 # ── Ed25519 ───────────────────────────────────────────────────────────────────
 
+class MissingDependency(RuntimeError):
+    """A required third-party package is not installed.
+
+    Raised instead of returning False: "cannot verify" is not "verification
+    failed", and must never be reported as tampering.
+    """
+
+
 def _verify_ed25519(public_key_hex: str, message_hex: str, sig_hex: str) -> bool:
     try:
         from nacl.signing import VerifyKey
+    except ImportError as exc:
+        raise MissingDependency(
+            "PyNaCl is required to verify signatures: pip install pynacl"
+        ) from exc
+    try:
         vk = VerifyKey(bytes.fromhex(public_key_hex))
         vk.verify(bytes.fromhex(message_hex), bytes.fromhex(sig_hex))
         return True
@@ -478,7 +492,7 @@ def _print_human(
     if all_passed:
         print(f"  {'✓  INTEGRITY VERIFIED — SIGNER IDENTITY UNVERIFIED':^{W}}")
         print(f"  {'The package is unaltered and internally consistent.':^{W}}")
-        print(f"  {'Confirm the signer's key fingerprint out of band.':^{W}}")
+        print(f"  {'Confirm the signer\u2019s key fingerprint out of band.':^{W}}")
     else:
         print(f"  {'✗  VERIFICATION FAILED — DO NOT USE AS EVIDENCE':^{W}}")
         print(f"  {'This artifact failed cryptographic verification.':^{W}}")
@@ -541,7 +555,12 @@ def main() -> int:
         print(f"ERROR: invalid JSON: {e}", file=sys.stderr)
         return 2
 
-    all_passed, checks, meta = verify_package(package)
+    try:
+        all_passed, checks, meta = verify_package(package)
+    except MissingDependency as exc:
+        # Dependency/usage error — exit 2, never the tamper code (1).
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
 
     if args.json:
         _print_json(all_passed, checks, meta)
