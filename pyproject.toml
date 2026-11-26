@@ -45,7 +45,7 @@ filterwarnings = [
 # locust is deselected by default: importing it runs gevent.monkey.patch_all(),
 # which replaces threading.Lock process-wide and deadlocks the rest of the suite.
 # Run those tests explicitly:  pytest tests/ -m locust
-addopts = '-q --tb=short -m "not locust"'
+addopts = '--tb=short -m "not locust"'
 
 # ── setuptools ────────────────────────────────────────────────────────────────
 [tool.setuptools.packages.find]
