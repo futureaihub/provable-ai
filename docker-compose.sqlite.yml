@@ -26,18 +26,17 @@ services:
       ZORYNEX_REQUIRE_TENANT:  "false"
       ZORYNEX_ANCHOR_RFC3161:  "false"
       ZORYNEX_WORKERS:         "1"
-    command: >
-      sh -c "
-        python3 -c \"
-from nacl.signing import SigningKey
-import os
-key = os.environ.get('ZORYNEX_SIGNING_KEY') or SigningKey.generate().encode().hex()
-with open('/tmp/key.env','w') as f: f.write('ZORYNEX_SIGNING_KEY='+key+'\\n')
-print('Signing key ready:', 'env-'+key[:16])
-\" &&
-        export ZORYNEX_SIGNING_KEY=$(grep ZORYNEX_SIGNING_KEY /tmp/key.env | cut -d= -f2) &&
-        python3 -m uvicorn server.main:app --host 0.0.0.0 --port 8000 --workers 1 --reload
-      "
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ -z "$${ZORYNEX_SIGNING_KEY:-}" ]; then
+          ZORYNEX_SIGNING_KEY=$(python3 -c 'from nacl.signing import SigningKey; print(SigningKey.generate().encode().hex())')
+          export ZORYNEX_SIGNING_KEY
+        fi
+        echo "Signing key ready: env-$$(printf %s "$$ZORYNEX_SIGNING_KEY" | cut -c1-16)"
+        exec python3 -m uvicorn server.main:app --host 0.0.0.0 --port 8000 --workers 1 --reload
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python3", "-c",
