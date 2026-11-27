@@ -17,6 +17,13 @@ dependencies = [
     "pydantic==2.7.1",
     "PyNaCl==1.6.2",
     "reportlab==4.5.0",
+    # Database layer — same pins as requirements.txt (which also carries the
+    # looser sqlalchemy>=2.0 / asyncpg lines; these are the effective ones).
+    "sqlalchemy==2.0.41",
+    "asyncpg==0.31.0",
+    "greenlet>=3.0",
+    # provable_ai.database / repositories import psycopg2 at module scope.
+    "psycopg2-binary==2.9.12",
 ]
 
 [project.optional-dependencies]
