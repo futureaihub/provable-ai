@@ -749,8 +749,8 @@ function render(parsed, r, filename, isChain) {
     <div class="verdict ${vClass}">
       <div class="v-icon">${v ? "✓" : "✗"}</div>
       <div style="flex:1">
-        <div class="v-label">${v ? "VALID" : esc(fr ? fr.type : "INVALID")}</div>
-        <div class="v-code">${fr && fr.code ? esc(fr.code)+" · " : ""}${v ? "All verification checks passed" : "Verification failed"}</div>
+        <div class="v-label">${v ? "INTERNALLY CONSISTENT" : esc(fr ? fr.type : "FAILED")}</div>
+        <div class="v-code">${fr && fr.code ? esc(fr.code)+" · " : ""}${v ? "signer identity unverified" : "PROOF FAILED VERIFICATION"}</div>
         <div class="v-file">${esc(filename)}${isChain ? ` · chain of ${r.sequence_verified}` : ""}</div>
         ${badges}
       </div>

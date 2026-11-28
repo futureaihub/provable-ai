@@ -600,7 +600,7 @@ function renderResult(result, pkg) {
   const badge=document.getElementById('resultBadge');
   badge.className=`result-badge ${passed?'pass':'fail'}`;
   badge.textContent=passed?'✓':'✗';
-  document.getElementById('resultTitle').textContent=passed?'Verification passed':'Verification failed';
+  document.getElementById('resultTitle').textContent=passed?'PACKAGE IS INTERNALLY CONSISTENT (signer identity unverified)':'PROOF FAILED VERIFICATION';
   document.getElementById('resultSub').textContent=`${meta.instance_id||'unknown'}  ·  ${checks.filter(c=>c.passed).length}/${checks.length} checks passed`;
 
   // Context sentence
@@ -626,9 +626,9 @@ function renderResult(result, pkg) {
       if (structFailed) {
         reason = 'This file is not a valid Zorynex proof package. It may be corrupted, incomplete, or the wrong file type.';
       } else if (tamperFailed && sigPassed) {
-        reason = 'This proof was signed by a verified key, but its contents were modified after it was exported. The original signer is confirmed — the package itself was tampered. Do not trust this artifact.';
+        reason = 'The signature verifies against the embedded key, but the package contents were modified after it was exported. Do not trust this artifact.';
       } else if (chainFailed && sigPassed) {
-        reason = 'This proof was signed by a verified key, but the decision audit trail has been altered — a record was inserted, deleted, or reordered. Do not trust this artifact.';
+        reason = 'The signature verifies against the embedded key, but the decision audit trail has been altered — a record was inserted, deleted, or reordered. Do not trust this artifact.';
       } else if (tamperFailed) {
         reason = 'The exported package has been modified since it was created. Do not trust this artifact.';
       } else if (chainFailed) {
@@ -877,7 +877,7 @@ function downloadReport() {
     doc.setTextColor(...PASS_COLOR);
     doc.setFont('helvetica','bold');
     doc.setFontSize(16);
-    doc.text(passed ? 'VERIFICATION PASSED' : 'VERIFICATION FAILED', ML+30, y+12);
+    doc.text(passed ? 'PACKAGE IS INTERNALLY CONSISTENT' : 'PROOF FAILED VERIFICATION', ML+30, y+12);
 
     // Subtext
     const passCount = checks.filter(c=>c.passed).length;
@@ -885,7 +885,7 @@ function downloadReport() {
     doc.setFontSize(8.5);
     doc.setTextColor(...C.gray1);
     doc.text(
-      `${passCount} of ${checks.length} checks passed  |  Instance: ${meta.instance_id||'unknown'}  |  ${meta.final_state ? 'Final state: '+meta.final_state : ''}`,
+      `${passed ? 'Signer identity unverified  |  ' : ''}${passCount} of ${checks.length} checks passed  |  Instance: ${meta.instance_id||'unknown'}  |  ${meta.final_state ? 'Final state: '+meta.final_state : ''}`,
       ML+30, y+20
     );
     y += bannerH + 10;
@@ -902,9 +902,9 @@ function downloadReport() {
       if (structFailed) {
         failReason = 'This file is not a valid Zorynex proof package. It may be corrupted or the wrong file type.';
       } else if (tamperFailed && sigPassed) {
-        failReason = 'This proof was signed by a verified key, but its contents were modified after export. The original signer is confirmed — the package itself was tampered after signing.';
+        failReason = 'The signature verifies against the embedded key, but the package contents were modified after export.';
       } else if (chainFailed && sigPassed) {
-        failReason = 'This proof was signed by a verified key, but the decision audit trail has been altered — a record was inserted, deleted, or reordered after signing.';
+        failReason = 'The signature verifies against the embedded key, but the decision audit trail has been altered — a record was inserted, deleted, or reordered after signing.';
       } else if (tamperFailed) {
         failReason = 'The exported package has been modified since it was created.';
       } else if (chainFailed) {
@@ -1147,7 +1147,7 @@ function downloadReport() {
     `Final state:  ${meta.final_state||'?'}`,`Chain:        ${ledger.length} verified decision${ledger.length!==1?"s":""}`,
     `Signing key:  ${meta.key_id||'?'}`,'','VERIFICATION RESULTS','-'.repeat(56),
     ...checks.map(c=>`${c.passed?'✓':'✗'} ${c.name}`+(c.detail?`\n  ${c.detail}`:'')+( c.failure?`\n  FAILURE: ${c.failure}`:'')),
-    '',`RESULT: ${passed?'VERIFIED ✓':'VERIFICATION FAILED ✗'}`,
+    '',`RESULT: ${passed?'PACKAGE IS INTERNALLY CONSISTENT (signer identity unverified) ✓':'PROOF FAILED VERIFICATION ✗'}`,
     '','Verification performed in-browser — no data sent to any server.','Zorynex Provable AI'
   ];
   const blob = new Blob([lines.join('\n')], {type:'text/plain'});

@@ -1620,14 +1620,13 @@ async def verify_package_endpoint(
             )
         elif tamper_failed and sig_passed:
             failure_reason = (
-                "This proof was signed by a verified key, but its contents were modified "
-                "after it was exported. The original signer is confirmed — the package itself "
-                "was tampered. Do not trust this artifact."
+                "The signature verifies against the embedded key, but the package contents "
+                "were modified after it was exported. Do not trust this artifact."
             )
         elif chain_failed and sig_passed:
             failure_reason = (
-                "This proof was signed by a verified key, but the decision chain has been "
-                "altered — a record was inserted, deleted, or reordered. "
+                "The signature verifies against the embedded key, but the decision chain has "
+                "been altered — a record was inserted, deleted, or reordered. "
                 "Do not trust this artifact."
             )
         elif tamper_failed:

@@ -84,7 +84,7 @@ This document defines incident response procedures for a Zorynex deployment. Bec
 
 4. **Queue decisions if possible**
    - If your AI system can queue decisions, do so rather than recording without a valid signer
-   - Unverifiable proofs are not valid evidence
+   - Unverifiable proofs cannot be treated as evidence
 
 ---
 

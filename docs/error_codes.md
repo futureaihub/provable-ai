@@ -311,7 +311,7 @@ POST /governance/policy  {"name": "...", "version": "..."}
 {
   "error":         "VERIFICATION_FAILED",
   "verified":      false,
-  "failure_reason": "This proof was signed by a verified key, but its contents were modified after export. Do not trust this artifact.",
+  "failure_reason": "The signature verifies against the embedded key, but the package contents were modified after export. Do not trust this artifact.",
   "checks": [
     {"name": "Package structure valid",  "passed": true},
     {"name": "Package untampered",       "passed": false, "failure": "Hash mismatch..."},
