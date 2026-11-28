@@ -152,11 +152,11 @@ Drag and drop a proof package. Four green checkmarks. Download a PDF report.
 **CLI — for engineers:**
 ```bash
 python verify/verify_package.py proof.json
-# ✓ Package structure valid
-# ✓ Package untampered
-# ✓ Chain valid
-# ✓ Signature valid
-# RESULT: VERIFIED ✓
+# ✓ [PASS]  Package structure valid
+# ✓ [PASS]  Package untampered
+# ✓ [PASS]  Chain valid
+# ✓ [PASS]  Signature valid against embedded key
+# ✓  VERDICT: PACKAGE IS INTERNALLY CONSISTENT (signer identity unverified)
 ```
 
 **API — for integrations:**
@@ -299,6 +299,28 @@ is a KMS test that needs `boto3`.
 - **Tamper-evident**, not tamper-proof — detects modification, cannot physically prevent it
 - **Verifiable**, not trustless — the signing key lives inside your control boundary
 - **Secure by design**, not immune to ops mistakes — key management is your responsibility
+
+---
+
+## Known limitations
+
+- The signature check validates the stored `current_hash`, not a hash recomputed from the
+  payload; integrity currently rests on the two hash checks. Fix planned in the roadmap.
+- A default dev API key exists for local use; set a real key before any deployment.
+- `server/main.py` is large (about 3,200 lines) with about 38% test coverage; overall
+  coverage is 73%.
+- The `Engine` class in the package is a compatibility facade used by tests;
+  `GovernanceEngine` is the production path.
+- `GET /proof/export/{id}` returns a manifest with `"valid": true` but no ledger; use the
+  inline/package export for offline verification.
+- `helm lint` and a full Docker runtime run have not been verified.
+- `docker-compose.yml` Postgres credentials differ from the test DSN in `tests/conftest.py`.
+
+---
+
+## Roadmap
+
+- [v2 Gate layer roadmap](docs/ROADMAP_V2.md) — planned work after the current release.
 
 ---
 

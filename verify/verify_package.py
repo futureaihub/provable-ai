@@ -16,10 +16,10 @@ Output (default):
     ✓ Chain valid         (3 proofs, sequence 1→3)
     ✓ Signature valid against embedded key  (env-58c9d4aa... — signature mathematically valid)
 
-    RESULT: VERIFIED ✓
+    VERDICT: PACKAGE IS INTERNALLY CONSISTENT (signer identity unverified)
     Instance: loan-application-9284
     Final state: funded
-    Signed by: env-58c9d4aa2634ed9a
+    Signed by: env-58c9d4aa2634ed9a  (key fingerprint — confirm out of band)
 
 Exit codes:
     0 — all checks pass
