@@ -98,6 +98,24 @@ a human-readable `message`, and a `trace_id` for log correlation.
 
 **Remediation:** Ensure `Content-Type: application/json` is set and the body is well-formed JSON.
 
+#### Metadata-only export is not verifiable
+
+`GET /proof/export/{instance_id}` without `?inline=true` returns a manifest, not a proof package. It contains no ledger, so nothing in it was verified, and it reports:
+
+```json
+{
+  "instance_id": "loan-9284",
+  "proof_count": 1,
+  "valid": false,
+  "note": "Manifest only — no ledger is included, so validity was not evaluated. This is not a tamper finding. Use the inline/package export (?inline=true) for offline verification.",
+  "full_package_url": "/proof/export/loan-9284?inline=true"
+}
+```
+
+**Cause:** `"valid": false` here is not a tamper finding. Validity was never evaluated, because the response omits the ledger that verification needs. It is reported as false rather than true so the manifest cannot claim a result it did not compute.
+
+**Remediation:** Fetch `GET /proof/export/{instance_id}?inline=true` and verify that package instead — in the browser at `/verify-ui`, via `POST /verify-package`, or with `python verify/verify_package.py proof.json`.
+
 ---
 
 #### `COMPILE_ERROR`
@@ -332,7 +350,7 @@ POST /governance/policy  {"name": "...", "version": "..."}
 | Chain valid | Every `previous_hash` links correctly to the preceding entry's `current_hash` |
 | Signature valid against embedded key | Ed25519 signature over `instance_root` verifies against embedded `public_key` |
 
-**Important:** "Signature valid against embedded key" can pass even when other checks fail. This means the proof was signed correctly but modified afterward — the signer is confirmed, but the content is not trusted.
+**Important:** "Signature valid against embedded key" can pass even when other checks fail. This means the proof was signed correctly but modified afterward — the key embedded in the package produced the signature, but the content is not trusted, and who holds that key is not established here.
 
 **Remediation:** Do not use this artifact as evidence. Request a fresh export from the original system.
 

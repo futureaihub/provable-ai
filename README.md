@@ -311,8 +311,6 @@ is a KMS test that needs `boto3`.
   coverage is 73%.
 - The `Engine` class in the package is a compatibility facade used by tests;
   `GovernanceEngine` is the production path.
-- `GET /proof/export/{id}` returns a manifest with `"valid": true` but no ledger; use the
-  inline/package export for offline verification.
 - `helm lint` and a full Docker runtime run have not been verified.
 - `docker-compose.yml` Postgres credentials differ from the test DSN in `tests/conftest.py`.
 

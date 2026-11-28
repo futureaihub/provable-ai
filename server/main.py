@@ -988,6 +988,8 @@ async def export_proof_package(
     ⚠️ **You must set `inline = true`** to get the verifiable package.
 
     - `inline = false` (default) — returns metadata + download URL only. Not verifiable.
+      It reports `"valid": false` with a `note`, because validity is not evaluated
+      without a ledger. This is not a tamper finding.
     - `inline = true` — returns the full self-contained package. This is what you paste into
       `POST /verify-package`, drag into `/verify-ui`, or save as `proof.json` for the CLI.
 
@@ -1031,7 +1033,14 @@ async def export_proof_package(
         if inline:
             return package
 
-        # Default: metadata only — safe for large chains
+        # Default: metadata only — safe for large chains.
+        #
+        # This response deliberately omits the ledger, so nothing in it was
+        # verified. It must not claim validity it did not compute: a manifest
+        # saying "valid": true sends the reader into the verifier expecting a
+        # pass, and the verifier fails it there because the ledger is missing.
+        # The flag is always false here, and the note says why — this is not a
+        # tamper finding. ?inline=true returns the package that can be verified.
         return {
             "instance_id":    instance_id,
             "proof_count":    proof_count,
@@ -1039,7 +1048,10 @@ async def export_proof_package(
             "instance_root":  package.get("proof", {}).get("instance_root", ""),
             "signature":      package.get("signature", ""),
             "public_key":     package.get("public_key", ""),
-            "valid":          package.get("valid", True),
+            "valid":          False,
+            "note":           "Manifest only — no ledger is included, so validity was not "
+                              "evaluated. This is not a tamper finding. Use the inline/package "
+                              "export (?inline=true) for offline verification.",
             "full_package_url": f"/proof/export/{instance_id}?inline=true",
             "verify_ui_url":  f"/verify-ui/{instance_id}",
             "verify_cli":     f"python verify/verify_package.py <proof.json>",
