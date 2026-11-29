@@ -75,3 +75,4 @@ Gate artifacts depend on this, because a gate verdict is only worth signing if t
 | Browser verifier drifts from the Python verifier | One shared golden fixture, run in CI |
 | Marketing outruns the product | No v2 claims on the site until Milestone 4 passes |
 | `server/main.py` is 3,229 lines at 38% coverage | Add route tests for `/decision`, `/proof/export`, `/verify-package` before touching the decision path |
+| Server is SQLite-only; Gate + decision atomicity is a single SQLite transaction in v2 | Wiring PostgreSQLHardenedStorage into the server is a separate task |
