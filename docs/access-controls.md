@@ -163,7 +163,7 @@ Secret rotation: update `ZORYNEX_WEBHOOK_SECRET` and restart. Brief dual-validat
 | Load balancer / CDN | nginx | 443 | HTTPS | All API traffic |
 | nginx | uvicorn | 8000 | HTTP | Internal only |
 | uvicorn | AWS KMS | 443 | HTTPS | Signing |
-| uvicorn | PostgreSQL | 5432 | TCP | Database |
+| uvicorn | PostgreSQL | 5432 | TCP | Database — only if wired to `PostgreSQLHardenedStorage`; the server uses SQLite today |
 | uvicorn | FreeTSA | 443 | HTTPS | Timestamps (optional) |
 | uvicorn | SIEM endpoint | varies | HTTP/S | Audit logs (optional) |
 

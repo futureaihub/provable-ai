@@ -91,7 +91,7 @@ GET /audit/report       → PDF audit report
 |---|---|---|
 | **API** (hosted or self-hosted) | 3 commands | Teams with existing Python infrastructure |
 | **Docker** | `docker compose up` | Rapid deployment, any cloud |
-| **PostgreSQL + HA** | Configuration | Enterprise multi-region |
+| **PostgreSQL + HA** | Library support (server wiring pending) | Enterprise multi-region |
 
 ---
 

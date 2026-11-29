@@ -17,7 +17,8 @@ spec:
     # SQLite: Recreate — only one writer allowed at a time
     type: Recreate
     {{- else }}
-    # PostgreSQL: RollingUpdate — multiple workers safe with advisory locking
+    # PostgreSQL: RollingUpdate — multiple workers safe with advisory locking.
+    # Note: the server's get_storage() returns SQLite, which allows one writer only.
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1

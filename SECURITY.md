@@ -116,7 +116,10 @@ Store key material offline, encrypted, in at least two geographically separate l
 ## Known limitations
 
 **SQLite in production**
-SQLite has no row-level locking. Use PostgreSQL for multi-worker production deployments (`ZORYNEX_BACKEND=postgres`).
+SQLite has no row-level locking, so run a single worker. `PostgreSQLHardenedStorage` in the
+library supports multi-worker deployments with advisory locking, but the server does not
+construct it yet: `get_storage()` in `server/main.py` returns SQLite and ignores
+`ZORYNEX_BACKEND` and `DATABASE_URL`.
 
 **FreeTSA availability**
 RFC 3161 timestamps require network access to FreeTSA. Failures are non-fatal — proofs are still recorded and fully valid without the external timestamp. Anchoring simply provides additional independent evidence.

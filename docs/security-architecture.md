@@ -18,7 +18,7 @@ Customer Infrastructure Boundary
 │                                                         │
 │   Signing Key (KMS or local)                            │
 │   Audit Logs (customer SIEM)                            │
-│   Database (customer-managed SQLite or PostgreSQL)      │
+│   Database (customer-managed SQLite; PostgreSQL in lib) │
 │                                                         │
 └─────────────────────────────────────────────────────────┘
          │
@@ -131,7 +131,11 @@ Additional triggers protect governance history:
 
 **Even a compromised application layer cannot modify ledger history** — the database will reject the operation at the trigger level.
 
-### PostgreSQL (Production)
+### PostgreSQL (library storage)
+
+The server uses SQLite only (`get_storage()` in `server/main.py`). `PostgreSQLHardenedStorage`
+provides the features below and is used directly by code that constructs it; the FastAPI app
+does not construct it yet.
 
 - Read/write split with advisory locking prevents duplicate sequence_ids under concurrent writes
 - Row-level locking on ledger writes

@@ -28,9 +28,9 @@ Work through each section in order. Every item with ☐ must be confirmed before
 ☐ ZORYNEX_API_KEYS — at minimum one admin key set
    Format: "admin-key:admin,audit-key:auditor,svc-key:system"
 ☐ ZORYNEX_WEBHOOK_SECRET — set from bootstrap output
-☐ ZORYNEX_BACKEND — "sqlite" (dev) or "postgres" (prod)
-☐ ZORYNEX_DB_PATH — path exists and is writable (SQLite)
-   OR DATABASE_URL — valid PostgreSQL connection string (prod)
+☐ ZORYNEX_DB_PATH — path exists and is writable (SQLite; the only backend the server uses)
+   DATABASE_URL is read by the library, not the server — the PostgreSQL service in
+   docker-compose is provisioned but unused by the API
 ☐ ZORYNEX_REQUIRE_TENANT — "false" (single-tenant) or "true" (multi-tenant)
 ☐ ZORYNEX_ANCHOR_RFC3161 — "true" recommended for production pilots
 
@@ -58,11 +58,11 @@ Full env var reference: docs/integration.md → Configuration section
 ☐ Database is writable by the server process
 ☐ Database backup configured — daily minimum
    SQLite: sqlite3 provable_ai.db ".backup '/backups/provable_ai_$(date +%Y%m%d).db'"
-   PostgreSQL: pg_dump → compressed → off-site
+   If you run PostgreSQLHardenedStorage yourself: pg_dump → compressed → off-site
 ☐ Backup restore tested at least once
 ☐ Disk space adequate — estimate: ~1KB per decision, plan for 1 year
-☐ (PostgreSQL) Multiple workers confirmed safe: ZORYNEX_WORKERS=4 max
-☐ (SQLite) Single worker only: do not set ZORYNEX_WORKERS > 1
+☐ Single worker only: do not set ZORYNEX_WORKERS > 1 with the server's SQLite storage
+☐ (PostgreSQLHardenedStorage, if used directly) Multiple workers safe with advisory locking
 ```
 
 ---

@@ -1,4 +1,8 @@
-# Zorynex -- Development docker-compose (PostgreSQL)
+# Zorynex -- Development docker-compose (PostgreSQL service)
+# NOTE: the app service currently uses SQLite storage. server/main.py get_storage()
+# returns SQLiteStorage and ignores ZORYNEX_BACKEND / DATABASE_URL, so the postgres
+# service below is provisioned but unused by the API. It is used for migrations and
+# for code that constructs PostgreSQLHardenedStorage directly.
 # Usage:
 #   docker-compose up           -- start postgres + app
 #   docker-compose up --build   -- rebuild after code changes
@@ -34,6 +38,7 @@ services:
       - ./provable_ai:/app/provable_ai:ro
       - ./server:/app/server:ro
     environment:
+      # Inert for the server today: get_storage() returns SQLite regardless.
       ZORYNEX_BACKEND:    postgres
       DATABASE_URL:       postgres://zorynex:zorynex_dev_password@postgres:5432/zorynex
       ZORYNEX_WORKERS:    "2"

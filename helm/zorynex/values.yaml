@@ -21,18 +21,20 @@ image:
 imagePullSecrets: []
 
 # ── Replica count ─────────────────────────────────────────────────────────────
-# SQLite: always 1 (single writer — do NOT increase)
-# PostgreSQL: 2–4 recommended
+# The server uses SQLite storage only (get_storage() in server/main.py), so keep this at 1.
+# PostgreSQLHardenedStorage in the library supports 2–4 workers, but the server does not
+# construct it yet.
 replicaCount: 1
 
 # ── Application configuration ─────────────────────────────────────────────────
 config:
-  # "sqlite" or "postgres"
+  # "sqlite" or "postgres" — recorded in the ConfigMap; the server ignores it today
+  # (get_storage() returns SQLiteStorage regardless)
   backend: sqlite
 
   # Number of uvicorn workers
-  # SQLite: must be 1
-  # PostgreSQL: 2–4 (uses advisory locking — safe)
+  # Must be 1 with the server's SQLite storage. PostgreSQLHardenedStorage supports 2–4
+  # with advisory locking, but the server does not use it yet.
   workers: 1
 
   # Enforce X-Tenant-Id header on all requests
@@ -48,7 +50,9 @@ config:
   # Log level: info, warning, error
   logLevel: "info"
 
-# ── PostgreSQL connection (when backend=postgres) ─────────────────────────────
+# ── PostgreSQL connection ─────────────────────────────────────────────────────
+# Set in the ConfigMap when backend=postgres. The server does not read it today; it is
+# used by migrations and by code that constructs PostgreSQLHardenedStorage directly.
 postgresql:
   # Full connection string — use secrets in production
   # Recommended: point to pgBouncer for connection pooling

@@ -1,5 +1,7 @@
 # Zorynex -- Production docker-compose
-# Architecture: nginx --> pgBouncer --> PostgreSQL + zorynex app
+# Architecture: nginx --> zorynex app (SQLite today)
+#               nginx --> pgBouncer --> PostgreSQL  (provisioned; used by migrations and
+#               by code that constructs PostgreSQLHardenedStorage, not by the server)
 #
 # Usage:
 #   docker secret create zorynex_api_keys -
@@ -85,6 +87,7 @@ services:
       - zorynex_webhook_secret
       - zorynex_signing_key
     environment:
+      # Inert for the server today: get_storage() returns SQLite regardless.
       ZORYNEX_BACKEND:              postgres
       # pgBouncer connection string (transaction pooling = multi-worker safe)
       DATABASE_URL:                 postgres://zorynex@pgbouncer:5432/zorynex
@@ -102,7 +105,8 @@ services:
       ZORYNEX_CORS_ORIGINS:         "https://yourdomain.example.com"
       ZORYNEX_POOL_MIN:             "2"
       ZORYNEX_POOL_MAX:             "20"
-    # PostgreSQL + pgBouncer = safe with 4 workers
+    # PostgreSQL + pgBouncer = safe with 4 workers once the server is wired to it;
+    # with the current SQLite storage keep workers at 1
     command: >
       python3 -m uvicorn server.main:app
       --host 0.0.0.0

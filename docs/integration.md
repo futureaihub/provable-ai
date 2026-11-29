@@ -409,8 +409,9 @@ Validation errors:
 ☐ ZORYNEX_API_KEYS — one key per role, rotate quarterly
 ☐ ZORYNEX_REQUIRE_TENANT=true — enforce tenant isolation
 ☐ ZORYNEX_ANCHOR_RFC3161=true — enable external timestamps
-☐ ZORYNEX_BACKEND=postgres + DATABASE_URL — for multi-worker deployments
-☐ ZORYNEX_WORKERS=4 — safe with PostgreSQL. Keep at 1 for SQLite.
+☐ ZORYNEX_WORKERS=1 — the server uses SQLite; keep it to a single worker
+   (PostgreSQLHardenedStorage exists in the library but the server does not read
+   ZORYNEX_BACKEND or DATABASE_URL yet)
 ☐ TLS terminated at nginx — app is internal only
 ☐ Database backups — the ledger IS the proof record. Back it up.
 ☐ Webhook HMAC secret — rotate if exposed

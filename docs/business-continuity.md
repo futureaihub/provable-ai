@@ -38,7 +38,7 @@ cp zorynex_keyregistry.db zorynex_keyregistry.db.$(date +%Y%m%d)
 aws s3 sync /var/zorynex/data/ s3://your-bucket/zorynex-backups/$(date +%Y%m%d)/
 ```
 
-### PostgreSQL (production)
+### PostgreSQL (library storage; not wired into the server)
 
 ```bash
 # Continuous WAL archiving for point-in-time recovery
@@ -61,7 +61,8 @@ Back up the key registry separately from the proof ledger. The key registry maps
 ### Multi-worker PostgreSQL
 
 ```bash
-# Production: multiple Uvicorn workers with PostgreSQL
+# Only when your code constructs PostgreSQLHardenedStorage directly.
+# The server ignores these variables: get_storage() returns SQLite.
 ZORYNEX_BACKEND=postgres
 ZORYNEX_WORKERS=4
 DATABASE_URL=postgresql://user:pass@db-primary:5432/zorynex
@@ -91,7 +92,7 @@ Both keys tracked in key registry — all proofs remain verifiable.
 Before declaring production-ready:
 
 ```
-☐ ZORYNEX_BACKEND=postgres (not sqlite for multi-worker)
+☐ ZORYNEX_WORKERS=1 (the server's SQLite storage is single-writer)
 ☐ Daily database backups configured and tested
 ☐ KMS primary + fallback keys both provisioned
 ☐ ZORYNEX_ANCHOR_RFC3161=true (external timestamps)
@@ -119,4 +120,4 @@ Before declaring production-ready:
 | AWS KMS | Ed25519 signing (production) | `EnvSigner` (file-based key) |
 | FreeTSA | RFC 3161 external timestamps | Proofs remain valid without timestamps |
 | PyNaCl / libsodium | Ed25519 cryptography | No fallback — required for signing |
-| PostgreSQL | Production ledger storage | SQLite (single-worker only) |
+| PostgreSQL (`PostgreSQLHardenedStorage`) | Library support for multi-worker ledgers | SQLite (single-worker only) |

@@ -2,6 +2,13 @@
 
 Covers: zero-downtime migration, read/write separation, backup/restore, connection exhaustion, failover procedures.
 
+> **Status: library support, not wired into the server.** `PostgreSQLHardenedStorage` in
+> `provable_ai/postgres_storage.py` implements everything described here, and
+> `tests/test_postgres_failover.py` covers it. The FastAPI server does not construct it:
+> `get_storage()` in `server/main.py` returns `SQLiteStorage` and does not read
+> `ZORYNEX_BACKEND` or `DATABASE_URL`. Setting those variables today changes nothing, so
+> the cutover steps below apply only once the server is wired to the PostgreSQL storage.
+
 ---
 
 ## Zero-downtime migration from SQLite to PostgreSQL
@@ -12,7 +19,7 @@ The Zorynex ledger is **append-only**. There are no UPDATE or DELETE operations 
 
 1. You can copy existing rows to PostgreSQL while the SQLite instance is still serving traffic
 2. Any new rows written to SQLite during the copy can be caught up afterward
-3. Cutover is atomic: update `ZORYNEX_BACKEND=postgres` and restart
+3. Cutover is atomic: point the application at `PostgreSQLHardenedStorage` and restart. Setting `ZORYNEX_BACKEND=postgres` alone does nothing — the server does not read it
 
 ### Step-by-step runbook
 
@@ -109,6 +116,8 @@ sqlite3 provable_ai.db "SELECT COUNT(*) FROM ledger"
 psql $DATABASE_URL -c "SELECT COUNT(*) FROM ledger"
 
 # 8. Cutover (requires restart — typically < 30 seconds)
+# NOTE: these variables are inert until the server is wired to PostgreSQLHardenedStorage.
+# See the status note at the top of this file.
 export ZORYNEX_BACKEND=postgres
 export ZORYNEX_WORKERS=4
 docker-compose restart zorynex   # or: systemctl restart zorynex

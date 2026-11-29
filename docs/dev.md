@@ -139,8 +139,8 @@ assert result["verified"], result["checks"]
 | `ZORYNEX_API_KEYS` | Yes | `dev-key:admin` | `key:role,key:role` |
 | `ZORYNEX_WEBHOOK_SECRET` | Yes | — | HMAC secret |
 | `ZORYNEX_DB_PATH` | No | `provable_ai.db` | SQLite path |
-| `DATABASE_URL` | Prod | — | PostgreSQL URL |
-| `ZORYNEX_BACKEND` | No | `sqlite` | `sqlite` or `postgres` |
+| `DATABASE_URL` | Library | — | PostgreSQL URL, read by `provable_ai/database.py`; the server does not use it |
+| `ZORYNEX_BACKEND` | No | `sqlite` | Displayed by `cli.py`; the server's `get_storage()` returns SQLite regardless |
 | `ZORYNEX_ENV` | No | `development` | Affects startup log verbosity |
 | `ZORYNEX_REQUIRE_TENANT` | No | `false` | Enforce `X-Tenant-Id` in prod |
 | `ZORYNEX_ANCHOR_RFC3161` | No | `false` | Enable FreeTSA timestamps |
@@ -216,8 +216,7 @@ curl -X POST http://127.0.0.1:8000/verify-package \
 - [ ] `ZORYNEX_SIGNING_KEY` — from a secrets manager, never in code
 - [ ] `ZORYNEX_REQUIRE_TENANT=true` — enforce tenant isolation
 - [ ] `ZORYNEX_ANCHOR_RFC3161=true` — enable external timestamps
-- [ ] `ZORYNEX_BACKEND=postgres` + `DATABASE_URL` — for multi-worker deployments
-- [ ] `ZORYNEX_WORKERS=4` — safe with PostgreSQL (keep at 1 for SQLite)
+- [ ] `ZORYNEX_WORKERS=1` — the server uses SQLite; PostgreSQL storage is library-only for now
 - [ ] HMAC webhook secret — rotate quarterly
 - [ ] Backups — the SQLite/PG database IS the proof ledger
 

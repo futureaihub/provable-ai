@@ -315,7 +315,7 @@ POST /governance/policy  {"name": "...", "version": "..."}
 
 **Cause:** Concurrent write attempt produced a duplicate sequence_id. Rare under normal conditions.
 
-**Severity:** Should not occur in production with PostgreSQL advisory locking. If it does, investigate concurrent writes.
+**Severity:** Should not occur with `PostgreSQLHardenedStorage`, whose advisory locking serialises writes. The server uses SQLite today, where writes are serialised within a single process, so keep it at one worker. If this appears, investigate concurrent writers.
 
 ---
 

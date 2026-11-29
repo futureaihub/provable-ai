@@ -293,6 +293,9 @@ Zorynex produces evidence that supports these obligations. It is tooling, not le
 - `Engine` is a compatibility facade used by tests; `GovernanceEngine` is the production path.
 - `helm lint` and a full Docker runtime run have not been verified.
 - `docker-compose.yml` PostgreSQL credentials differ from the test DSN in `tests/conftest.py`.
+- The FastAPI server uses SQLite storage only (`get_storage()` in `server/main.py`).
+  `PostgreSQLHardenedStorage` exists in the library and has tests, but is not wired into the
+  server, so the PostgreSQL service in `docker-compose` is provisioned and unused by the API.
 
 ## Roadmap
 

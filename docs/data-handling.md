@@ -93,7 +93,7 @@ Proof Export (proof.json)
 
 All data resides in the customer's infrastructure. Zorynex does not operate or manage any data storage. The customer controls:
 
-- Database location (SQLite file path or PostgreSQL server)
+- Database location (SQLite file path today; a PostgreSQL server if the library storage is wired in)
 - Backup strategy and frequency
 - Geographic location of all data
 - Retention policy
