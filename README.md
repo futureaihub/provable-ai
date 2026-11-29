@@ -1,228 +1,224 @@
-# Zorynex — Provable AI Infrastructure
+# Zorynex — Provable AI
 
-[![License](https://img.shields.io/badge/license-Zorynex%20Source--Available-blue)](LICENSE)
+**Tamper-evident, independently verifiable proof for every AI decision.**
+
+[![CI](https://github.com/futureaihub/provable-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/futureaihub/provable-ai/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Source--Available-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://python.org)
-[![Tests](https://img.shields.io/badge/tests-706%20passing-brightgreen)](tests/)
-[![Status](https://img.shields.io/badge/status-pilot--ready-blue)]()
+[![Live verifier](https://img.shields.io/badge/verifier-verify.zorynex.co-brightgreen)](https://verify.zorynex.co/?demo=true)
 
-Every AI decision becomes a cryptographic proof artifact — tamper-evident, hash-chained, independently verifiable with zero server access.
+Zorynex records each AI decision as an Ed25519-signed, SHA-256 hash-chained proof artifact. An auditor receives one JSON file and verifies it on their own machine, with no call to your API and no access to your database.
 
-**The core property:** An auditor receives a file and verifies it on their own machine - no call to your API, no database access. Verification proves the package is internally consistent and unaltered since signing. It does **not**, on its own, prove who signed it: the signing key travels inside the package, so a forged package can be re-signed with an attacker's own key. Signer identity must be confirmed out of band against a published key fingerprint.
+**What verification proves, and what it does not.** A passing check shows the package is internally consistent and unaltered since it was signed. It does not, by itself, show *who* signed it: the public key travels inside the package, so a forged package can be re-signed with an attacker's own key. Confirm the signer's key fingerprint out of band.
 
 ---
 
-## Get started in 3 commands
+## Try it in 60 seconds (nothing to install)
+
+| | Link |
+|---|---|
+| Live verifier with a built-in sample proof | <https://verify.zorynex.co/?demo=true> |
+| Live verifier (drop in your own package) | <https://verify.zorynex.co> |
+| Sample proof package | [`docs/sample_proof.json`](docs/sample_proof.json) |
+| Product site | <https://zorynex.co> |
+
+In the live verifier, load the sample, confirm all four checks pass, then change one value in the JSON and watch verification fail.
+
+---
+
+## Quick start (run it locally)
 
 ```bash
 git clone https://github.com/futureaihub/provable-ai
 cd provable-ai
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-python bootstrap.py --start   # generates keys, initialises DB, starts server
+python bootstrap.py --start     # generates keys, initialises the DB, starts the server
 ```
 
-Open **http://127.0.0.1:8000/quickstart** for a copy-paste guide to your first proof, or go straight to **http://127.0.0.1:8000/docs** → Authorize (`X-API-Key: dev-key`) → run `POST /demo/bootstrap`.
+> **About the `127.0.0.1` links.** The URLs below point at the server running on *your* machine. They only work after `bootstrap.py --start` (or `uvicorn`) is running, and they will not open from GitHub. They are written as code on purpose.
+
+| Page | URL (while the server is running) |
+|---|---|
+| Quickstart guide | `http://127.0.0.1:8000/quickstart` |
+| Swagger UI | `http://127.0.0.1:8000/docs` |
+| ReDoc | `http://127.0.0.1:8000/redoc` |
+| Browser verifier | `http://127.0.0.1:8000/verify-ui` |
+
+First proof: open Swagger UI, click **Authorize**, enter `dev-key` as `X-API-Key`, then run `POST /demo/bootstrap`. To restart later: `source .env && uvicorn server.main:app --reload`.
+
+`dev-key` is a local development key. Set your own `ZORYNEX_API_KEYS` before any deployment.
 
 ---
 
-## After first run
+## How it works
+
+```
+POST /decision           record a decision: signed and hash-chained
+GET  /proof/export/{id}  export a self-contained proof package (?inline=true)
+POST /verify-package     4 cryptographic checks on the package
+/verify-ui               auditor drops the file in and sees pass or fail
+```
+
+- **Signs every decision** with Ed25519; any change to a signed entry is detectable.
+- **Hash-chains decisions** so the full sequence of events is provable.
+- **Hashes sensitive inputs**; the proof stores input hashes, not raw values, and the hashes stay auditable.
+- **Enforces governance**: only approved models, agents and policies can write decisions.
+- **Verifies offline** with zero access to your infrastructure.
+- **Optionally anchors externally** with RFC 3161 timestamps from FreeTSA.
+
+---
+
+## Verification
+
+Three ways, same checks:
+
+**Browser (auditors, no code):** <https://verify.zorynex.co>, or `/verify-ui` on a local server. Drop in a package and download a PDF report.
+
+**CLI (engineers):**
 
 ```bash
-# One-line start
-source .env && uvicorn server.main:app --reload
+pip install pynacl                       # the only dependency of the standalone verifier
+python verify/verify_package.py proof.json
 ```
 
-Startup banner:
 ```
-==============================================================
-  Zorynex Provable AI  ·  Cryptographic proof infrastructure
-==============================================================
-  Swagger UI →  http://127.0.0.1:8000/docs
-  ReDoc      →  http://127.0.0.1:8000/redoc
-  Quickstart →  http://127.0.0.1:8000/quickstart
-  Verify UI  →  http://127.0.0.1:8000/verify-ui
-==============================================================
+✓ [PASS]  Package structure valid
+✓ [PASS]  Package untampered
+✓ [PASS]  Chain valid
+✓ [PASS]  Signature valid against embedded key
+✓  VERDICT: PACKAGE IS INTERNALLY CONSISTENT (signer identity unverified)
 ```
 
----
+| Exit code | Meaning |
+|---|---|
+| 0 | Package is internally consistent |
+| 1 | Verification failed (tamper or structural failure) |
+| 2 | Dependency or usage error, for example PyNaCl is missing |
 
-## What it does
+**API (integrations):**
 
-- **Signs every AI decision** with Ed25519 — any modification is immediately detectable
-- **Hash-chains decisions** — the full sequence of events is cryptographically provable
-- **Hashes sensitive inputs** — no PII stored in the proof, but inputs are auditable
-- **Enforces governance** — only approved models, agents, and policies can write decisions
-- **Verifiable offline** — auditors verify with zero access to your infrastructure
-- **Anchors externally** — optional RFC 3161 timestamps from FreeTSA, outside your control boundary
-
----
-
-## The 4-step proof lifecycle
-
-```
-POST /decision          →  decision recorded, signed, hash-chained
-GET  /proof/export/{id} →  self-contained proof.json exported
-POST /verify-package    →  4 cryptographic checks in 200ms
-open /verify-ui         →  auditor drags file in, sees green or red
+```bash
+curl -X POST http://127.0.0.1:8000/verify-package \
+  -H "X-API-Key: dev-key" -H "Content-Type: application/json" -d @proof.json
 ```
 
----
+### Proof identity (`proof_fingerprint`)
 
+Every package carries a deterministic identity that anyone can recompute:
 
-## Proof identity — `proof_fingerprint`
-
-Every exported package includes a `proof_fingerprint` field — a cryptographically deterministic identity for the proof that any auditor can independently verify.
-
-**Formula:**
 ```
 proof_fingerprint = SHA256(instance_root + ":" + chain_length)
 ```
 
-**Example:**
-```json
-{
-  "proof_fingerprint": "b7ee4d91b9fcde28a3c4f9e1d0b2a7c6...(64 hex chars)...",
-  "chain_length":      2,
-  "instance_root":     "eed1202fd77c54085e9e024ddacaa554...",
-  ...
-}
-```
-
-To verify independently:
 ```python
 import hashlib, json
 
-pkg            = json.load(open("proof.json"))
-instance_root  = pkg["proof"]["instance_root"]
-chain_length   = pkg["chain_length"]
-expected       = hashlib.sha256(f"{instance_root}:{chain_length}".encode()).hexdigest()
-
-assert expected == pkg["proof_fingerprint"], "Fingerprint mismatch — proof identity cannot be confirmed"
-print("✓ Fingerprint verified:", expected[:16], "...")
+pkg = json.load(open("proof.json"))
+expected = hashlib.sha256(
+    f'{pkg["proof"]["instance_root"]}:{pkg["chain_length"]}'.encode()
+).hexdigest()
+assert expected == pkg["proof_fingerprint"], "fingerprint mismatch"
 ```
 
-This check is independent of the cryptographic signature verification — it confirms proof identity, not proof integrity. Run it before submitting a proof to a regulator or auditor to confirm you have the correct package.
-
-## API at a glance
-
-| | Endpoint | What it does |
-|---|---|---|
-| 🚀 | `POST /demo/bootstrap` | Seed a complete demo environment in one call |
-| 🚀 | `POST /decision` | Record an AI decision — simple or full mode |
-| 🚀 | `GET /proof/export/{id}?inline=true` | Export a verifiable proof package |
-| 🚀 | `POST /verify-package` | Verify a package — 4 cryptographic checks |
-| ⚙️ | `POST /protocol/compile` | Define workflow states and transitions |
-| ⚙️ | `POST /governance/model` | Approve a model version |
-| ⚙️ | `POST /instance/create` | Create a workflow instance |
-| 🔍 | `GET /proof/{id}` | Retrieve a single proof |
-| 🔍 | `GET /chain/{id}` | Full decision chain |
-| 🛡 | `GET /audit/compliance` | SR 11-7 / EU AI Act / CFPB compliance pack |
-| 🩺 | `GET /health` | Liveness probe |
-
-Full reference: [/docs](http://127.0.0.1:8000/docs) · [/redoc](http://127.0.0.1:8000/redoc)
+This confirms *which* proof you hold. It is separate from the signature and hash checks, which confirm integrity.
 
 ---
 
-## Simple mode — record a decision in 4 fields
+## Record a decision
 
-Governance auto-resolves from your approved lists:
+Simple mode needs four fields; governance auto-resolves from your approved lists:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/decision \
-  -H "X-API-Key: dev-key" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "instance_id": "loan-9284",
-    "from_state":  "received",
-    "to_state":    "approved",
-    "raw_inputs":  {"credit_score": "742"}
-  }'
+  -H "X-API-Key: dev-key" -H "Content-Type: application/json" \
+  -d '{"instance_id":"loan-9284","from_state":"received","to_state":"approved","raw_inputs":{"credit_score":"742"}}'
 ```
 
----
-
-## Verification — three ways, same result
-
-**Browser — for auditors (no code, no API key needed):**
-```
-open http://127.0.0.1:8000/verify-ui
-```
-Drag and drop a proof package. Four green checkmarks. Download a PDF report.
-
-**CLI — for engineers:**
-```bash
-python verify/verify_package.py proof.json
-# ✓ [PASS]  Package structure valid
-# ✓ [PASS]  Package untampered
-# ✓ [PASS]  Chain valid
-# ✓ [PASS]  Signature valid against embedded key
-# ✓  VERDICT: PACKAGE IS INTERNALLY CONSISTENT (signer identity unverified)
-```
-
-**API — for integrations:**
-```bash
-curl -X POST http://127.0.0.1:8000/verify-package \
-  -H "X-API-Key: dev-key" -d @proof.json
-```
-
----
-
-## Python SDK — zero dependencies
+### Python SDK — no dependencies
 
 ```python
 from sdk.zorynex import ZorynexClient
 
 client = ZorynexClient(base_url="http://127.0.0.1:8000", api_key="dev-key")
-
-client.bootstrap()  # seed demo environment
-
-proof = client.record_decision(
-    instance_id="loan-9284", from_state="received", to_state="approved",
-    raw_inputs={"credit_score": "742"},
-)
-
+client.bootstrap()                                   # seed a demo environment
+client.record_decision(instance_id="loan-9284", from_state="received",
+                       to_state="approved", raw_inputs={"credit_score": "742"})
 package = client.export_proof("loan-9284")
-result  = client.verify_package(package)
-print(result["verified"])  # True
+print(client.verify_package(package)["verified"])    # True
 ```
 
-**TypeScript:** `sdk/zorynex.ts` — Node 18+, Deno, browser, Bun.
+A TypeScript client is in `sdk/zorynex.ts`, and a Postman collection in `sdk/zorynex.postman_collection.json` (38 requests in 7 folders).
 
-**Postman:** Import `sdk/zorynex.postman_collection.json` — 38 requests, 7 folders, pre-configured variables.
+### CLI
+
+`cli.py` records, exports and verifies against the local database:
+
+```bash
+python cli.py info                                   # configuration and key ID
+
+python cli.py governance approve-model credit-model-v3.1
+python cli.py governance approve-agent underwriter-v1.0
+python cli.py governance approve-policy credit-policy-v2
+
+python cli.py record --instance loan-9284 --from received --to approved \
+  --model credit-model-v3.1 --agent underwriter-v1.0 --policy credit-policy-v2
+python cli.py export --instance loan-9284 --out proof.json
+python cli.py verify proof.json
+```
+
+`record` only accepts a model, agent and policy that governance has approved, so the `approve-*` calls come first. `python cli.py server` starts the API instead.
+
+---
+
+## API at a glance
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /demo/bootstrap` | Seed a complete demo environment |
+| `POST /decision` | Record a decision (simple or full mode) |
+| `GET /proof/export/{id}?inline=true` | Export a verifiable package |
+| `GET /proof/export/{id}` | Manifest only; carries no ledger and is not verifiable (see [error codes](docs/error_codes.md)) |
+| `POST /verify-package` | Verify a package |
+| `POST /protocol/compile` | Define workflow states and transitions |
+| `POST /governance/model` | Approve a model version |
+| `POST /instance/create` | Create a workflow instance |
+| `GET /proof/{id}` · `GET /chain/{id}` | Retrieve a proof or a full chain |
+| `GET /audit/compliance` | Compliance evidence pack |
+| `GET /health` | Liveness probe |
+
+Full reference: `/docs` and `/redoc` on a running server.
 
 ---
 
 ## Deployment
 
-## Docker
-
-**Dev (SQLite, zero config):**
 ```bash
-docker compose -f docker-compose.sqlite.yml up
-# → http://127.0.0.1:8000/docs   X-API-Key: dev-key
+docker compose -f docker-compose.sqlite.yml up   # dev, SQLite, zero config
+docker compose up --build                         # API + PostgreSQL services
 ```
 
-**Full stack (PostgreSQL):**
-```bash
-docker compose up --build
-```
+The API reads and writes SQLite today (see Configuration), so the PostgreSQL service in the second command is provisioned but not yet used by the app.
 
----
+### Configuration
 
-## Configuration
+`python bootstrap.py` generates the required values and writes `.env`.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `ZORYNEX_SIGNING_KEY` | Yes | auto-generated by bootstrap | 64-char hex Ed25519 private key |
-| `ZORYNEX_API_KEYS` | Yes | `dev-key:admin` | `key:role,key:role` |
-| `ZORYNEX_WEBHOOK_SECRET` | Yes | auto-generated by bootstrap | HMAC secret |
+| `ZORYNEX_SIGNING_KEY` | Yes | generated by bootstrap | 64-char hex Ed25519 private key |
+| `ZORYNEX_API_KEYS` | In production | `dev-key:admin` | `key:role,key:role` |
+| `ZORYNEX_WEBHOOK_SECRET` | In production | generated by bootstrap | HMAC secret |
 | `ZORYNEX_DB_PATH` | No | `provable_ai.db` | SQLite path |
-| `DATABASE_URL` | Prod | — | PostgreSQL connection string |
-| `ZORYNEX_BACKEND` | No | `sqlite` | `sqlite` or `postgres` |
-| `ZORYNEX_REQUIRE_TENANT` | No | `false` | Enforce `X-Tenant-Id` in production |
-| `ZORYNEX_ANCHOR_RFC3161` | No | `false` | Enable FreeTSA external timestamps |
+| `DATABASE_URL` | PostgreSQL | none | PostgreSQL connection string, read by `provable_ai/database.py` |
+| `ZORYNEX_BACKEND` | No | `sqlite` | Set in the compose files; the server's `get_storage()` returns SQLite regardless |
+| `ZORYNEX_REQUIRE_TENANT` | No | `false` | Enforce `X-Tenant-Id` |
+| `ZORYNEX_ANCHOR_RFC3161` | No | `false` | Enable FreeTSA timestamps |
 
-`python bootstrap.py` generates all required values and writes `.env`.
+Two different names appear in the code. The application reads `DATABASE_URL` (`provable_ai/database.py`, `provable_ai/postgres_storage.py`). `ZORYNEX_DATABASE_URL` is the test-only DSN in `tests/conftest.py` and is not read by the server.
+
+The server currently serves from SQLite: `get_storage()` in `server/main.py` returns `SQLiteStorage` and does not branch on `ZORYNEX_BACKEND` or `DATABASE_URL`. `PostgreSQLHardenedStorage` exists in the library and can be used directly, but the FastAPI app does not construct it.
 
 ---
 
@@ -230,104 +226,82 @@ docker compose up --build
 
 ```
 GovernanceEngine
-├── SQLiteStorage / PostgreSQLHardenedStorage  — append-only proof ledger
-├── EnvSigner / KmsSigner / FailoverSigner     — Ed25519 signing
-└── Verifier                                   — offline chain verification
+├── SQLiteStorage / PostgreSQLHardenedStorage   append-only proof ledger
+├── EnvSigner / KmsSigner / FailoverSigner      Ed25519 signing
+└── Verifier                                    offline chain verification
 
-FastAPI server  (admin / auditor / system RBAC)
-├── quickstart   POST /demo/bootstrap, POST /decision, proof export + verify
-├── configure    Protocol, governance, instances
-├── verify       Proof retrieval, chain, package verification
-├── audit        Compliance exports, anchoring, key registry
-└── monitor      Health, metrics, drift detection
+FastAPI server (admin / auditor / system roles)
+├── quickstart   demo bootstrap, decisions, export and verify
+├── configure    protocols, governance, instances
+├── verify       proof retrieval, chains, package verification
+├── audit        compliance exports, anchoring, key registry
+└── monitor      health, metrics, drift detection
 ```
 
-CLI tools:
-
-```bash
-python cli.py verify proof.json           # verify a proof package
-python verify/verify_package.py proof.json # standalone verifier (zero deps)
 ```
-
----
-
-## Project structure
-
-```
-provable_ai/     core library — engine, storage, signer, verifier, audit
-server/          FastAPI application — 34 documented endpoints across 7 tag groups
-sdk/             Python SDK · TypeScript SDK · Postman collection
-verify/          Standalone verifier scripts — zero Zorynex dependency
-web/             Browser proof verifier (verifier.html)
-docs/            dev.md · auditor.md · cro.md · integration.md · demo_steps.md
-tests/           706 tests across 18 files
-examples/        Loan decisioning end-to-end example
-migrations/      Alembic PostgreSQL migrations
+provable_ai/   core library: engine, storage, signer, verifier, audit
+server/        FastAPI application: 34 documented endpoints, 7 tag groups
+sdk/           Python and TypeScript clients, Postman collection
+verify/        standalone verifier scripts (no Zorynex dependency)
+web/           browser verifier source
+docs/          guides, sample proof, GitHub Pages verifier
+tests/         709 tests in 19 files
+migrations/    Alembic PostgreSQL migrations
+examples/      end-to-end loan decisioning example
 ```
 
 ---
 
 ## Tests
 
+CI runs on every push: <https://github.com/futureaihub/provable-ai/actions>.
+
 ```bash
-pytest tests/ -q              # 698 passed, 1 skipped, 7 deselected
-pytest tests/ -q -m locust    # 7 passed — benchmark smoke tests
-pytest tests/test_chaos.py    # chaos scenarios: DB down, KMS down, disk full
+pytest tests/ -q              # 701 passed, 1 skipped (locust tests deselected)
+pytest tests/ -q -m locust    # 7 benchmark smoke tests, run separately
 ```
 
-9 tests in `tests/test_phase2.py` need a live PostgreSQL matching
-`ZORYNEX_DATABASE_URL` (see `tests/conftest.py`). Without one they are skipped,
-not failed — the run then reports `689 passed, 10 skipped`. The remaining skip
-is a KMS test that needs `boto3`.
+Nine tests in `tests/test_phase2.py` need a live PostgreSQL matching the DSN in `tests/conftest.py`; without one they are skipped, not failed. One further test needs `boto3`.
 
 ---
 
-## Regulatory alignment
+## Regulatory context
 
-| Regulation | How Zorynex addresses it |
+Zorynex produces evidence that supports these obligations. It is tooling, not legal advice, and does not by itself make a system compliant.
+
+| Framework | Evidence Zorynex provides |
 |---|---|
-| SR 11-7 | Version-locked execution captured at runtime — not reconstructed after the fact |
-| EU AI Act Art. 9 | Governance enforcement gate — unapproved versions are blocked |
-| EU AI Act Art. 13 | Signed proof artifact with full decision chain, verifiable offline |
-| CFPB Adverse Action | `reason_code`, `feature_contributions`, `threshold_used` embedded in every proof |
-| GDPR Art. 17 | Only input hashes stored — raw PII never enters the proof ledger |
+| SR 11-7 | Model and policy versions captured at decision time |
+| EU AI Act Art. 9 | Governance check: unapproved versions cannot write decisions |
+| EU AI Act Art. 13 | Signed decision chain, verifiable offline |
+| CFPB adverse action | `reason_code`, `feature_contributions`, `threshold_used` stored in the proof |
+| GDPR Art. 17 | Raw inputs are not stored in the ledger, only hashes |
 
 ---
 
-## Honest limits
+## Security model
 
-- **Tamper-evident**, not tamper-proof — detects modification, cannot physically prevent it
-- **Verifiable**, not trustless — the signing key lives inside your control boundary
-- **Secure by design**, not immune to ops mistakes — key management is your responsibility
-
----
+- **Tamper-evident, not tamper-proof.** It detects modification; it cannot prevent it.
+- **Verifiable, not trustless.** The signing key lives inside your control boundary, and signer identity needs out-of-band confirmation.
+- **Key management is your responsibility.** See [SECURITY.md](SECURITY.md).
 
 ## Known limitations
 
-- The signature check validates the stored `current_hash`, not a hash recomputed from the
-  payload; integrity currently rests on the two hash checks. Fix planned in the roadmap.
+- The signature check validates the stored `current_hash`, not a hash recomputed from the payload, so integrity currently rests on the two hash checks. A fix is planned in the roadmap.
 - A default dev API key exists for local use; set a real key before any deployment.
-- `server/main.py` is large (about 3,200 lines) with about 38% test coverage; overall
-  coverage is 73%.
-- The `Engine` class in the package is a compatibility facade used by tests;
-  `GovernanceEngine` is the production path.
+- `server/main.py` is large (about 3,200 lines) with about 38% test coverage; overall coverage is 73%.
+- `Engine` is a compatibility facade used by tests; `GovernanceEngine` is the production path.
 - `helm lint` and a full Docker runtime run have not been verified.
-- `docker-compose.yml` Postgres credentials differ from the test DSN in `tests/conftest.py`.
-
----
+- `docker-compose.yml` PostgreSQL credentials differ from the test DSN in `tests/conftest.py`.
 
 ## Roadmap
 
-- [v2 Gate layer roadmap](docs/ROADMAP_V2.md) — planned work after the current release.
+[v2 Gate layer roadmap](docs/ROADMAP_V2.md): signed policy evaluation before execution, bound into the same hash chain.
 
 ---
 
-## Commercial use
+## License and contact
 
-This repository is source-available for evaluation. Production use requires a commercial licence.
+Source-available for evaluation. Production use requires a commercial licence: **hanif@zorynex.co**, subject "Commercial Licence Enquiry". See [LICENSE](LICENSE).
 
-Contact **hanif@zorynex.co** — subject: Commercial Licence Enquiry.
-
----
-
-[docs/dev.md](docs/dev.md) · [docs/auditor.md](docs/auditor.md) · [docs/cro.md](docs/cro.md) · [docs/integration.md](docs/integration.md) · [SECURITY.md](SECURITY.md) · [LICENSE](LICENSE)
+[Developer guide](docs/dev.md) · [Auditor guide](docs/auditor.md) · [CRO overview](docs/cro.md) · [Integration](docs/integration.md) · [Security](SECURITY.md)
