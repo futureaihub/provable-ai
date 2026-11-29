@@ -91,7 +91,7 @@ services:
       ZORYNEX_BACKEND:              postgres
       # pgBouncer connection string (transaction pooling = multi-worker safe)
       DATABASE_URL:                 postgres://zorynex@pgbouncer:5432/zorynex
-      ZORYNEX_WORKERS:              "4"
+      ZORYNEX_WORKERS:              "1"
       ZORYNEX_API_KEYS_FILE:        /run/secrets/zorynex_api_keys
       ZORYNEX_WEBHOOK_SECRET_FILE:  /run/secrets/zorynex_webhook_secret
       ZORYNEX_SIGNING_KEY_FILE:     /run/secrets/zorynex_signing_key
@@ -105,13 +105,16 @@ services:
       ZORYNEX_CORS_ORIGINS:         "https://yourdomain.example.com"
       ZORYNEX_POOL_MIN:             "2"
       ZORYNEX_POOL_MAX:             "20"
-    # PostgreSQL + pgBouncer = safe with 4 workers once the server is wired to it;
-    # with the current SQLite storage keep workers at 1
+    # One worker. The server uses SQLite storage, which is single-writer, so a second
+    # worker writing to the same instance collides on the sequence-id unique index.
+    # The collision is rejected rather than forked, but it costs the caller a failed
+    # request. PostgreSQLHardenedStorage would allow more workers; the server does not
+    # use it yet. See README -> Known limitations.
     command: >
       python3 -m uvicorn server.main:app
       --host 0.0.0.0
       --port 8000
-      --workers 4
+      --workers 1
       --no-access-log
     depends_on:
       - pgbouncer

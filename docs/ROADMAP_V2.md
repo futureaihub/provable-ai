@@ -40,6 +40,12 @@ Gate artifacts depend on this, because a gate verdict is only worth signing if t
 - DENY: record the signed DENY entry, raise `PolicyViolation`, do not record a decision.
 - ALLOW: record the signed ALLOW entry, then continue; the decision entry's `previous_hash` links to the gate entry.
 - Gate and decision for one call must be atomic. Both are written or neither is.
+  The append path today is read-then-write with no transaction spanning the two:
+  `storage.py` reads the tail around line 332 and inserts around line 460, in autocommit,
+  so two workers can compute the same next `sequence_id`. v2 must wrap the read, the
+  gate/decision insert and the commit in one `BEGIN IMMEDIATE` transaction. The unique
+  indexes on `(tenant_id, instance_id, sequence_id)` and `(tenant_id, instance_id,
+  current_hash)` remain the final safety net.
 - Remove the `except …: pass` blocks around signing and storage in this path. Log and re-raise instead.
 
 ## Milestone 4 — Verifiers

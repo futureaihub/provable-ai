@@ -113,7 +113,7 @@ def write_env(
 
         # ── Server ───────────────────────────────────────────────────────────
         export ZORYNEX_PORT="8000"
-        # export ZORYNEX_WORKERS="4"          # for production
+        # export ZORYNEX_WORKERS="1"          # SQLite is single-writer; keep this at 1
         # export ZORYNEX_WEBHOOK_SECRET=""    # for inbound webhook HMAC
     """)
 
