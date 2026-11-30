@@ -41,7 +41,7 @@ services:
       # Inert for the server today: get_storage() returns SQLite regardless.
       ZORYNEX_BACKEND:    postgres
       DATABASE_URL:       postgres://zorynex:zorynex_dev_password@postgres:5432/zorynex
-      ZORYNEX_WORKERS:    "2"
+      ZORYNEX_WORKERS:    "1"
       ZORYNEX_API_KEYS:   "dev-admin:admin,dev-audit:auditor,dev-sys:system"
       ZORYNEX_WEBHOOK_SECRET: "dev-webhook-secret-change-in-prod"
       ZORYNEX_AUDIT_DB_PATH:          /data/zorynex_audit.db
@@ -49,9 +49,14 @@ services:
       ZORYNEX_KEYREGISTRY_DB_PATH:    /data/zorynex_keyregistry.db
       ZORYNEX_DRIFT_DB_PATH:          /data/zorynex_drift.db
       ZORYNEX_ANCHOR_RFC3161:         "false"
+    # One worker. The server uses SQLite storage, which is single-writer, so a second
+    # worker writing to the same instance collides on the sequence-id unique index.
+    # The collision is rejected rather than forked, but it costs the caller a failed
+    # request. PostgreSQLHardenedStorage would allow more workers; the server does not
+    # use it yet. See README -> Known limitations.
     command: >
       sh -c "python3 -m uvicorn server.main:app
-      --host 0.0.0.0 --port 8000 --workers 2 --reload"
+      --host 0.0.0.0 --port 8000 --workers 1 --reload"
     depends_on:
       postgres:
         condition: service_healthy
