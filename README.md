@@ -245,7 +245,7 @@ sdk/           Python and TypeScript clients, Postman collection
 verify/        standalone verifier scripts (no Zorynex dependency)
 web/           browser verifier source
 docs/          guides, sample proof, GitHub Pages verifier
-tests/         709 tests in 19 files
+tests/         pytest suite (locust benchmarks run separately)
 migrations/    Alembic PostgreSQL migrations
 examples/      end-to-end loan decisioning example
 ```
@@ -257,11 +257,13 @@ examples/      end-to-end loan decisioning example
 CI runs on every push: <https://github.com/futureaihub/provable-ai/actions>.
 
 ```bash
-pytest tests/ -q              # 701 passed, 1 skipped (locust tests deselected)
-pytest tests/ -q -m locust    # 7 benchmark smoke tests, run separately
+pytest tests/ -q              # full suite (locust tests deselected)
+pytest tests/ -q -m locust    # benchmark smoke tests, run separately
 ```
 
-Nine tests in `tests/test_phase2.py` need a live PostgreSQL matching the DSN in `tests/conftest.py`; without one they are skipped, not failed. One further test needs `boto3`.
+Run `pytest tests/ -q`. The current result is on the CI badge above.
+
+Some tests in `tests/test_phase2.py` need a live PostgreSQL matching the DSN in `tests/conftest.py`; without one they are skipped, not failed. One further test needs `boto3`.
 
 ---
 
