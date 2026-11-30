@@ -33,6 +33,28 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _ledger_unique_violation(exc: sqlite3.IntegrityError) -> str | None:
+    """
+    Classify an IntegrityError from the ledger INSERT.
+
+    Returns the name of the ledger column whose unique index was violated when
+    it is one of the two chain-safety indexes — sequence_id or current_hash —
+    and None for every other constraint (foreign key, NOT NULL, the rowid, or
+    a unique index on some other table).
+
+    Only those two mean "another writer committed this slot between our tail
+    read and our insert", which is a lost race rather than a server fault.
+    """
+    msg = str(exc)
+    if not msg.startswith("UNIQUE constraint failed: ledger."):
+        return None
+    if "ledger.sequence_id" in msg:
+        return "sequence_id"
+    if "ledger.current_hash" in msg:
+        return "current_hash"
+    return None
+
+
 def _canonical_json(obj: Any) -> str:
     """
     Canonical JSON for storage.
@@ -413,10 +435,12 @@ class SQLiteStorage:
         Wrapped in an atomic transaction — no partial writes.
 
         Raises:
-            DuplicateSequenceId: sequence already exists
+            DuplicateSequenceId: sequence already exists — either caught by the
+                                 pre-insert check, or by the unique index when
+                                 another writer committed the slot first
             SequenceGap:         sequence is not exactly max + 1
             ChainBroken:         previous_hash doesn't match
-            sqlite3.IntegrityError: DB-level constraint violated
+            sqlite3.IntegrityError: any other DB-level constraint violated
         """
         ledger = proof_dict["ledger"]
         decision = proof_dict["decision"]
@@ -481,8 +505,17 @@ class SQLiteStorage:
                 1, ledger["timestamp"],
             ))
             self.conn.commit()
-        except sqlite3.IntegrityError:
+        except sqlite3.IntegrityError as e:
             self.conn.rollback()
+            # A lost race: another writer committed the same sequence slot (or
+            # the same content hash) between our tail read and this insert.
+            # Surface it as the same clean rejection the pre-insert check
+            # raises, so /decision answers 409 instead of a generic 500.
+            # Every other constraint violation still propagates unchanged.
+            if _ledger_unique_violation(e) is not None:
+                raise DuplicateSequenceId(
+                    sequence_id=sequence_id, tenant_id=tenant_id
+                ) from e
             raise
 
         return sequence_id
