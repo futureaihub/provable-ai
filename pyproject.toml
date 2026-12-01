@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zorynex-provable-ai"
-version = "0.4.0"
+version = "2.0.0"
 description = "Cryptographic proof infrastructure for AI decisions in fintech"
 readme = "README.md"
 requires-python = ">=3.11"

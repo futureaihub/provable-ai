@@ -291,7 +291,7 @@ Zorynex produces evidence that supports these obligations. It is tooling, not le
 
 - The signature check validates the stored `current_hash`, not a hash recomputed from the payload, so integrity currently rests on the two hash checks. A fix is planned in the roadmap.
 - A default dev API key exists for local use; set a real key before any deployment.
-- `server/main.py` is large (about 3,200 lines) with about 38% test coverage; overall coverage is 73%.
+- `server/main.py` is large (about 3,200 lines) and is the least-covered module in the project; coverage is concentrated in the `provable_ai` package, the storage layer and the API tests.
 - `Engine` is a compatibility facade used by tests; `GovernanceEngine` is the production path.
 - `helm lint` and a full Docker runtime run have not been verified.
 - `docker-compose.yml` PostgreSQL credentials differ from the test DSN in `tests/conftest.py`.
